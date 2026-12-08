@@ -29,6 +29,7 @@ import {
   Fingerprint,
   CalendarDays,
   CalendarRange,
+  MessageSquareWarning,
 } from "lucide-react";
 import type { AppModuleId } from "./types";
 
@@ -70,6 +71,13 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     icon: CreditCard,
     moduleId: "pagos",
     isActive: (p) => p.startsWith("/pagos"),
+  },
+  {
+    href: "/quejas",
+    label: "Quejas y Reclamos",
+    icon: MessageSquareWarning,
+    moduleId: "quejas",
+    isActive: (p) => p.startsWith("/quejas"),
   },
   {
     href: "/documentos-legales",

@@ -23,6 +23,7 @@ import {
   Scale,
   CalendarDays,
   CalendarRange,
+  MessageSquareWarning,
 } from "lucide-react";
 import type { AppModuleId } from "./types";
 import type { PermissionKey } from "@/lib/permissions/registry";
@@ -96,6 +97,18 @@ export const HOME_MODULE_TILES: HomeModuleTile[] = [
     permissionTileId: "pagos",
     requiredPermission: "pagos.calendario",
     moduleId: "pagos",
+    accent: "bg-white",
+    tile: "",
+  },
+  {
+    id: "quejas",
+    label: "Quejas y Reclamos",
+    description: "Avisos recibidos, casos pendientes e indicadores diarios",
+    href: "/quejas",
+    icon: MessageSquareWarning,
+    permissionTileId: "quejas",
+    requiredPermission: "quejas.casos",
+    moduleId: "quejas",
     accent: "bg-white",
     tile: "",
   },

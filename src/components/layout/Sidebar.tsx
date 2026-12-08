@@ -27,7 +27,7 @@ const NAV_GROUPS: GroupDef[] = [
   {
     id: "gestion",
     label: "Gestión",
-    hrefs: ["/contracts", "/facturacion", "/expenses", "/expenses/pending-approvals", "/expenses/approval-bitacora", "/documentos-legales"],
+    hrefs: ["/contracts", "/facturacion", "/expenses", "/expenses/pending-approvals", "/expenses/approval-bitacora", "/documentos-legales", "/quejas"],
   },
   {
     id: "operaciones",

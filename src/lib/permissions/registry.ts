@@ -333,6 +333,35 @@ export const PERMISSION_REGISTRY = {
       },
     },
   },
+  quejas: {
+    label: "Quejas y Reclamos",
+    moduleId: "quejas" as const,
+    screens: {
+      bandeja: {
+        label: "Bandeja de candidatos",
+        uiRoutes: [],
+        apiPrefixes: ["/api/quejas/intake"],
+        actions: { view: "Ver avisos recibidos", edit: "Clasificar candidatos y registrar avisos" },
+      },
+      casos: {
+        label: "Casos",
+        uiRoutes: ["/quejas"],
+        apiPrefixes: ["/api/quejas/casos"],
+        actions: { view: "Ver casos y cronología", edit: "Gestionar casos y transiciones" },
+      },
+      reportes: {
+        label: "Indicadores",
+        uiRoutes: [],
+        apiPrefixes: ["/api/quejas/resumen"],
+        actions: { view: "Ver indicadores diarios" },
+      },
+      admin: {
+        label: "Administración",
+        uiRoutes: [],
+        actions: { view: "Ver configuración", admin: "Administrar sincronización" },
+      },
+    },
+  },
   documentosLegales: {
     label: "Control de Documentos Legales",
     moduleId: "documentosLegales" as const,
@@ -1163,6 +1192,7 @@ export const HOME_MODULE_PERMISSION_GROUPS: {
   { tileId: "cuentas_por_pagar", label: "Cuentas por pagar", moduleKeys: ["cuentasPorPagar"] },
   { tileId: "gastos", label: "Gastos", moduleKeys: ["gastos"] },
   { tileId: "pagos", label: "Pagos", moduleKeys: ["pagos"] },
+  { tileId: "quejas", label: "Quejas y Reclamos", moduleKeys: ["quejas"] },
   { tileId: "documentos_legales", label: "Control de Documentos Legales", moduleKeys: ["documentosLegales"] },
   { tileId: "informes_mensuales", label: "Incidencias", moduleKeys: ["informesMensuales"] },
   { tileId: "disciplinario", label: "Disciplinario", moduleKeys: ["disciplinario"] },

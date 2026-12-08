@@ -273,6 +273,12 @@ model User {
   permissionOverrides UserPermission[]
   auditLogs       AuditLog[]
   expenses        Expense[]  @relation("ExpenseCreatedBy")
+  complaintIntakesCreated ComplaintIntake[] @relation("ComplaintIntakeCreator")
+  complaintIntakesClassified ComplaintIntake[] @relation("ComplaintIntakeClassifier")
+  complaintCasesCreated ComplaintCase[] @relation("ComplaintCaseCreator")
+  complaintCasesOwned ComplaintCase[] @relation("ComplaintCaseOwner")
+  complaintEvents ComplaintEvent[] @relation("ComplaintEventActor")
+  complaintActions ComplaintAction[] @relation("ComplaintActionOwner")
   paymentsCreated Payment[]  @relation("PaymentCreatedBy")
   paymentsUpdated Payment[]  @relation("PaymentUpdatedBy")
   paymentChangeLogs PaymentChangeLog[] @relation("PaymentChangeLogActor")
@@ -6968,4 +6974,145 @@ model UserPermission {
   @@unique([userId, permissionKey])
   @@index([permissionKey])
   @@map("user_permissions")
+}
+
+// Quejas: captación separada del expediente validado.
+model ComplaintIntake {
+  id String @id @default(cuid())
+  source String
+  mailbox String?
+  internetMessageId String?
+  graphMessageId String?
+  conversationId String?
+  mimeHash String?
+  description String
+  receivedAt DateTime
+  detectedAt DateTime @default(now())
+  classification String @default("PENDING_REVIEW")
+  classificationReason String?
+  classifiedAt DateTime?
+  createdById String
+  classifiedById String?
+  createdBy User @relation("ComplaintIntakeCreator", fields:[createdById], references:[id])
+  classifiedBy User? @relation("ComplaintIntakeClassifier", fields:[classifiedById], references:[id])
+  cases ComplaintCaseIntake[]
+  messages ComplaintMessage[]
+  events ComplaintEvent[]
+  @@unique([mailbox,internetMessageId])
+  @@unique([mailbox,graphMessageId])
+  @@index([receivedAt])
+  @@index([classification])
+  @@index([mimeHash])
+  @@map("complaint_intakes")
+}
+
+model ComplaintSequence {
+  year Int @id
+  sequence Int
+  @@map("complaint_sequences")
+}
+
+model ComplaintCase {
+  id String @id @default(cuid())
+  code String @unique
+  year Int
+  sequence Int
+  type String
+  clientName String
+  contact String?
+  area String?
+  description String
+  receivedAt DateTime
+  registeredAt DateTime @default(now())
+  status String @default("RECIBIDA")
+  ownerId String?
+  createdById String
+  lastMeaningfulActionAt DateTime?
+  lastExternalReplyAt DateTime?
+  closedAt DateTime?
+  result String?
+  createdBy User @relation("ComplaintCaseCreator", fields:[createdById], references:[id])
+  owner User? @relation("ComplaintCaseOwner", fields:[ownerId], references:[id])
+  intakes ComplaintCaseIntake[]
+  messages ComplaintMessage[]
+  events ComplaintEvent[]
+  actions ComplaintAction[]
+  @@unique([year,sequence])
+  @@index([receivedAt])
+  @@index([status])
+  @@index([ownerId])
+  @@map("complaint_cases")
+}
+
+model ComplaintCaseIntake {
+  caseId String
+  intakeId String
+  case ComplaintCase @relation(fields:[caseId], references:[id], onDelete:Restrict)
+  intake ComplaintIntake @relation(fields:[intakeId], references:[id], onDelete:Restrict)
+  @@id([caseId,intakeId])
+  @@unique([intakeId])
+  @@map("complaint_case_intakes")
+}
+
+model ComplaintMessage {
+  id String @id @default(cuid())
+  intakeId String
+  caseId String?
+  sender String
+  recipients String
+  subject String?
+  direction String
+  mimePath String?
+  mimeHash String?
+  receivedAt DateTime
+  intake ComplaintIntake @relation(fields:[intakeId], references:[id], onDelete:Restrict)
+  case ComplaintCase? @relation(fields:[caseId], references:[id], onDelete:Restrict)
+  @@index([mimeHash])
+  @@index([receivedAt])
+  @@map("complaint_messages")
+}
+
+model ComplaintEvent {
+  id String @id @default(cuid())
+  caseId String?
+  intakeId String?
+  actorId String
+  occurredAt DateTime @default(now())
+  field String
+  previousValue String?
+  newValue String?
+  note String?
+  evidencePath String?
+  case ComplaintCase? @relation(fields:[caseId], references:[id], onDelete:Restrict)
+  intake ComplaintIntake? @relation(fields:[intakeId], references:[id], onDelete:Restrict)
+  actor User @relation("ComplaintEventActor", fields:[actorId], references:[id])
+  @@index([caseId,occurredAt])
+  @@index([intakeId,occurredAt])
+  @@map("complaint_events")
+}
+
+model ComplaintAction {
+  id String @id @default(cuid())
+  caseId String
+  ownerId String?
+  task String
+  dueAt DateTime?
+  completedAt DateTime?
+  evidencePath String?
+  case ComplaintCase @relation(fields:[caseId], references:[id], onDelete:Restrict)
+  owner User? @relation("ComplaintActionOwner", fields:[ownerId], references:[id])
+  @@index([caseId])
+  @@map("complaint_actions")
+}
+
+model ComplaintSyncCursor {
+  id String @id @default(cuid())
+  mailbox String
+  folder String
+  cursor String?
+  lastSuccessAt DateTime?
+  lastErrorAt DateTime?
+  lastError String?
+  @@unique([mailbox,folder])
+  @@map("complaint_sync_cursors")
 }

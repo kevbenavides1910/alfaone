@@ -7,6 +7,7 @@ export type AppModuleId =
   | "facturacionElectronica"
   | "cuentasPorPagar"
   | "pagos"
+  | "quejas"
   | "documentosLegales"
   | "reportes"
   | "informesMensuales"

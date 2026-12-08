@@ -117,6 +117,16 @@ export const APP_MODULES: Record<AppModuleId, AppModuleMeta> = {
     prismaModels: ["Payment", "PaymentChangeLog", "PaymentAttachment"],
   },
 
+  quejas: {
+    id: "quejas",
+    label: "Quejas y Reclamos",
+    description: "Captación, clasificación humana y seguimiento cronológico de quejas y reclamos.",
+    uiRoutePrefixes: ["/quejas"],
+    apiRoutePrefixes: ["/api/quejas"],
+    codePaths: ["src/modules/quejas", "src/app/(app)/quejas", "src/app/api/quejas", "src/components/quejas"],
+    prismaModels: ["ComplaintIntake", "ComplaintCase", "ComplaintEvent", "ComplaintMessage", "ComplaintSyncCursor"],
+  },
+
   documentosLegales: {
     id: "documentosLegales",
     label: "Control de Documentos Legales",
@@ -551,6 +561,7 @@ export function resolveModuleFromPath(pathname: string): AppModuleId {
     "cuentasPorPagar",
     "documentosLegales",
     "pagos",
+    "quejas",
     "ventas",
     "facturacion",
     "plataforma",

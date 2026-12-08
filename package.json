@@ -15,6 +15,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test:quejas": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' node --require ts-node/register/transpile-only --test src/modules/quejas/services/case-service.test.ts src/modules/quejas/services/integration.test.ts src/modules/quejas/services/integration-db.test.ts",
     "deploy:check": "prisma generate && npm run typecheck",
     "ops:deploy": "bash scripts/deploy-production.sh",
     "ops:deploy:pull": "bash scripts/deploy-from-image.sh",

@@ -20,6 +20,10 @@ const ALL_KEYS = [
   "facturacion.cxc",
   "cuentasPorPagar.facturas",
   "pagos.calendario",
+  "quejas.bandeja",
+  "quejas.casos",
+  "quejas.reportes",
+  "quejas.admin",
   "documentosLegales.calendario",
   "gastos.expenses",
   "gastos.expenses_deferred",
@@ -121,6 +125,7 @@ const SYSTEM_ROLES: {
       "facturacion.cxc": PermissionLevel.EDIT,
       "cuentasPorPagar.facturas": PermissionLevel.VIEW,
       "pagos.calendario": PermissionLevel.EDIT,
+      // Quejas: asignar a roles/usuarios de Calidad explícitamente tras aprobación.
       "gastos.expenses": PermissionLevel.EDIT,
       "gastos.expenses_deferred": PermissionLevel.EDIT,
       "gastos.expenses_admin": PermissionLevel.EDIT,
