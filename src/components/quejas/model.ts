@@ -53,16 +53,61 @@ export type Intake = {
   caseId?: string | null;
 };
 export type CaseEvent = {
-  id: string; createdAt: string; actorName?: string | null; type?: string;
-  fromStatus?: string | null; toStatus?: string | null; note?: string | null;
+  id: string; createdAt?: string; occurredAt?: string; actorName?: string | null;
+  actorId?: string | null; type?: string; field?: string;
+  fromStatus?: string | null; toStatus?: string | null;
+  previousValue?: string | null; newValue?: string | null;
+  note?: string | null; evidencePath?: string | null;
+};
+export type CaseMessage = {
+  id: string; sender: string; recipients: string; subject?: string | null;
+  direction: string; receivedAt: string; bodyPreview?: string | null;
+  mimePath?: string | null; mimeHash?: string | null;
 };
 export type ComplaintCase = {
   id: string; code?: string | null; type: string; status: CaseStatus;
   clientName?: string | null; description: string; receivedAt: string;
-  registeredAt?: string | null; ownerName?: string | null;
-  lastExternalReplyAt?: string | null; closedAt?: string | null;
-  events?: CaseEvent[]; intakes?: Intake[];
+  registeredAt?: string | null; ownerName?: string | null; ownerId?: string | null;
+  lastExternalReplyAt?: string | null; closedAt?: string | null; result?: string | null;
+  events?: CaseEvent[]; intakes?: Intake[]; messages?: CaseMessage[];
 };
+/** Semáforo informativo de antigüedad (días CR): verde ≤15, ámbar 16–30, rojo >30. */
+export function ageTrafficLight(days: number): "green" | "amber" | "red" {
+  if (days <= 15) return "green";
+  if (days <= 30) return "amber";
+  return "red";
+}
+export function fileNameFromPath(path: string | null | undefined): string | null {
+  if (!path?.trim()) return null;
+  const normalized = path.replace(/\\/g, "/");
+  const name = normalized.split("/").filter(Boolean).pop();
+  return name || null;
+}
+export const STATUS_LABEL: Record<CaseStatus, string> = {
+  RECIBIDA: "Recibida", ASIGNADA: "Asignada", EN_INVESTIGACION: "En investigación",
+  RESPUESTA_PENDIENTE: "Respuesta pendiente", RESPONDIDA: "Respondida",
+  EN_VERIFICACION: "En verificación", CERRADA: "Cerrada", DESESTIMADA: "Desestimada",
+};
+export function statusBadgeClass(status: string): string {
+  switch (status) {
+    case "RECIBIDA": return "border-slate-300 bg-slate-100 text-slate-800";
+    case "ASIGNADA": return "border-blue-300 bg-blue-100 text-blue-900";
+    case "EN_INVESTIGACION": return "border-sky-300 bg-sky-100 text-sky-900";
+    case "RESPUESTA_PENDIENTE": return "border-amber-300 bg-amber-100 text-amber-950";
+    case "RESPONDIDA": return "border-emerald-300 bg-emerald-100 text-emerald-900";
+    case "EN_VERIFICACION": return "border-teal-300 bg-teal-100 text-teal-900";
+    case "CERRADA": return "border-green-400 bg-green-100 text-green-950";
+    case "DESESTIMADA": return "border-stone-400 bg-stone-200 text-stone-700";
+    default: return "border-slate-300 bg-slate-100 text-slate-800";
+  }
+}
+export function directionLabel(direction: string): string {
+  const key = direction.trim().toUpperCase();
+  if (["IN", "INBOUND", "ENTRANTE", "INCOMING"].includes(key)) return "ENTRANTE";
+  if (["INTERNAL", "INTERNO", "INT"].includes(key)) return "INTERNO";
+  if (["OUT", "OUTBOUND", "SALIENTE", "OUTGOING"].includes(key)) return "SALIENTE";
+  return direction || "Sin dirección";
+}
 export type DailySummary = {
   date?: string; receivedToday?: number; registeredToday?: number;
   repliedToday?: number; closedToday?: number; pending?: number;

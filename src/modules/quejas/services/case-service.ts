@@ -160,5 +160,25 @@ export async function listCases(db: Database, ownerId?: string, status?: string,
   return db.complaintCase.findMany({where:{...(ownerId?{ownerId}:{}),...(status?{status}:{})},orderBy:{receivedAt:'desc'},take:100});
 }
 export async function getCase(db: Database,id: string) {
-  return db.complaintCase.findUnique({where:{id},include:{events:{orderBy:{occurredAt:'asc'}},intakes:{include:{intake:true}}}});
+  return db.complaintCase.findUnique({
+    where:{id},
+    include:{
+      events:{orderBy:{occurredAt:'asc'}},
+      intakes:{include:{intake:true}},
+      messages:{
+        orderBy:{receivedAt:'asc'},
+        select:{
+          id:true,
+          sender:true,
+          recipients:true,
+          subject:true,
+          direction:true,
+          receivedAt:true,
+          bodyPreview:true,
+          mimePath:true,
+          mimeHash:true,
+        },
+      },
+    },
+  });
 }

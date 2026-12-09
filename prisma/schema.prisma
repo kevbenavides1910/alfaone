@@ -7062,6 +7062,8 @@ model ComplaintMessage {
   recipients String
   subject String?
   direction String
+  bodyPreview String?
+  bodyText String? @db.Text
   mimePath String?
   mimeHash String?
   receivedAt DateTime

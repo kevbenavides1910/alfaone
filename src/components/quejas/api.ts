@@ -1,8 +1,9 @@
-import type { ComplaintCase, DailySummary, Intake } from "./model";
+import type { CaseEvent, CaseMessage, ComplaintCase, DailySummary, Intake } from "./model";
 
-export type CaseDetail = Omit<ComplaintCase, "events" | "intakes"> & {
-  events?: Array<{ id: string; occurredAt: string; actorId?: string | null; field: string; previousValue?: string | null; newValue?: string | null; note?: string | null }>;
+export type CaseDetail = Omit<ComplaintCase, "events" | "intakes" | "messages"> & {
+  events?: Array<CaseEvent & { occurredAt: string; field: string }>;
   intakes?: Array<{ intake: Intake }>;
+  messages?: CaseMessage[];
 };
 export type SummaryResponse = DailySummary & {
   day?: string; received?: number; pendingReview?: number; registered?: number;
