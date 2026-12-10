@@ -21,6 +21,26 @@ function dec(v: unknown): number {
   return Number(v);
 }
 
+function rechazoPdfFields(
+  comprobante: {
+    estadoHaciendaActual: string;
+    mensajeHacienda?: string | null;
+    detalleHacienda?: string | null;
+  },
+  estadoDocumento?: string | null
+) {
+  const rechazadaPorHacienda =
+    comprobante.estadoHaciendaActual === "RECHAZADO" || estadoDocumento === "RECHAZADA";
+  const partes = [comprobante.detalleHacienda, comprobante.mensajeHacienda]
+    .map((s) => s?.trim())
+    .filter((s): s is string => Boolean(s));
+  const detalleRechazo = [...new Set(partes)].join(" — ");
+  return {
+    rechazadaPorHacienda,
+    detalleRechazo: rechazadaPorHacienda && detalleRechazo ? detalleRechazo : null,
+  };
+}
+
 function clientePdfBlock(cliente: {
   nombre: string;
   identificacion: string;
@@ -95,6 +115,7 @@ export class FePdfService {
         ambiente: empresa.ambiente,
         logoFile,
         tituloDocumento: titulo,
+        ...rechazoPdfFields(nota.comprobante, nota.estado),
         emisor: {
           razonSocial: empresa.razonSocial,
           nombreComercial: empresa.nombreComercial,
@@ -219,6 +240,7 @@ export class FePdfService {
         ambiente: empresa.ambiente,
         logoFile,
         tituloDocumento: titulo,
+        ...rechazoPdfFields(factura.comprobante, factura.estado),
         emisor: {
           razonSocial: empresa.razonSocial,
           nombreComercial: empresa.nombreComercial,
@@ -278,6 +300,7 @@ export class FePdfService {
         ambiente: empresa.ambiente,
         logoFile,
         tituloDocumento: "FACTURA ELECTRÓNICA DE COMPRA",
+        ...rechazoPdfFields(doc.comprobante, doc.estado),
         emisor: {
           razonSocial: empresa.razonSocial,
           nombreComercial: empresa.nombreComercial,
@@ -343,6 +366,7 @@ export class FePdfService {
         ambiente: empresa.ambiente,
         logoFile,
         tituloDocumento: "RECIBO ELECTRÓNICO DE PAGO",
+        ...rechazoPdfFields(doc.comprobante, doc.estado),
         emisor: {
           razonSocial: empresa.razonSocial,
           nombreComercial: empresa.nombreComercial,

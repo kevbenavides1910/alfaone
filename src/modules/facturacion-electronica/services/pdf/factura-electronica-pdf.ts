@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont, type PDFImage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, degrees, type PDFPage, type PDFFont, type PDFImage } from "pdf-lib";
 import QRCode from "qrcode";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -38,6 +38,9 @@ export type FeFacturaPdfInput = {
     total: number;
   };
   tituloDocumento?: string;
+  /** Comprobante rechazado por el Ministerio de Hacienda (no tiene validez tributaria). */
+  rechazadaPorHacienda?: boolean;
+  detalleRechazo?: string | null;
   detalles: Array<{
     numeroLinea: number;
     descripcion: string;
@@ -61,8 +64,11 @@ const LINE = rgb(0.82, 0.83, 0.85);
 const PANEL = rgb(0.97, 0.97, 0.98);
 const HEADER_BG = rgb(0.12, 0.12, 0.13);
 const ACCENT = rgb(0.78, 0.1, 0.14);
+const REJECT_BG = rgb(0.72, 0.06, 0.09);
+const REJECT_INK = rgb(1, 0.93, 0.93);
 const WHITE = rgb(1, 1, 1);
 const ROW_ALT = rgb(0.965, 0.965, 0.97);
+const RECHAZO_LABEL = "RECHAZADA POR HACIENDA";
 
 function sanitize(text: string): string {
   return text
@@ -124,6 +130,60 @@ function drawRoundedPanel(
   });
 }
 
+function drawRejectionWatermark(page: PDFPage, fontBold: PDFFont) {
+  page.drawText(RECHAZO_LABEL, {
+    x: 72,
+    y: 248,
+    size: 28,
+    font: fontBold,
+    color: ACCENT,
+    opacity: 0.14,
+    rotate: degrees(32),
+  });
+}
+
+/** Franja roja a todo el ancho. Devuelve la altura ocupada. */
+function drawRejectionBand(
+  page: PDFPage,
+  font: PDFFont,
+  fontBold: PDFFont,
+  topY: number,
+  detailLines: string[],
+  compact: boolean
+): number {
+  const h = (compact ? 22 : 30) + detailLines.length * 11;
+  const bottom = topY - h;
+  page.drawRectangle({
+    x: 0,
+    y: bottom,
+    width: PAGE_W,
+    height: h,
+    color: REJECT_BG,
+  });
+  const size = compact ? 11 : 14;
+  const labelW = fontBold.widthOfTextAtSize(RECHAZO_LABEL, size);
+  page.drawText(RECHAZO_LABEL, {
+    x: (PAGE_W - labelW) / 2,
+    y: bottom + h - (compact ? 16 : 20),
+    size,
+    font: fontBold,
+    color: WHITE,
+  });
+  let ly = bottom + h - (compact ? 16 : 20) - 13;
+  for (const line of detailLines) {
+    const lw = font.widthOfTextAtSize(line, 8);
+    page.drawText(line, {
+      x: Math.max(MARGIN, (PAGE_W - lw) / 2),
+      y: ly,
+      size: 8,
+      font,
+      color: REJECT_INK,
+    });
+    ly -= 11;
+  }
+  return h;
+}
+
 function sectionLabel(page: PDFPage, fontBold: PDFFont, label: string, x: number, y: number) {
   page.drawText(sanitize(label.toUpperCase()), {
     x,
@@ -149,6 +209,19 @@ export async function buildFacturaElectronicaPdf(input: FeFacturaPdfInput): Prom
 
   let page = pdf.addPage([PAGE_W, PAGE_H]);
   let y = PAGE_H - MARGIN;
+
+  const rechazada = input.rechazadaPorHacienda === true;
+  const charW = font.widthOfTextAtSize("abcdefghij", 8) / 10;
+  const detailMax = Math.max(40, Math.floor((CONTENT_W - 24) / charW));
+  const detalleRechazo = rechazada && input.detalleRechazo?.trim()
+    ? wrap(sanitize(input.detalleRechazo.trim()), detailMax).slice(0, 2)
+    : [];
+
+  const paintWatermark = (target: PDFPage) => {
+    if (rechazada) drawRejectionWatermark(target, fontBold);
+  };
+
+  paintWatermark(page);
 
   // Barra superior de marca
   page.drawRectangle({
@@ -195,6 +268,10 @@ export async function buildFacturaElectronicaPdf(input: FeFacturaPdfInput): Prom
   rightText(page, font, sanitize(fechaStr), PAGE_W - MARGIN, PAGE_H - 30, 9, WHITE);
 
   y = PAGE_H - 60;
+  if (rechazada) {
+    const bandH = drawRejectionBand(page, font, fontBold, PAGE_H - 44, detalleRechazo, false);
+    y = PAGE_H - 44 - bandH - 14;
+  }
 
   // Meta del documento (caja)
   const metaH = 52;
@@ -356,8 +433,13 @@ export async function buildFacturaElectronicaPdf(input: FeFacturaPdfInput): Prom
 
     if (y - rowH < 150) {
       page = pdf.addPage([PAGE_W, PAGE_H]);
-      y = PAGE_H - MARGIN;
+      paintWatermark(page);
       page.drawRectangle({ x: 0, y: PAGE_H - 6, width: PAGE_W, height: 6, color: ACCENT });
+      y = PAGE_H - MARGIN;
+      if (rechazada) {
+        const bandH = drawRejectionBand(page, font, fontBold, PAGE_H - 8, [], true);
+        y = PAGE_H - 8 - bandH - 12;
+      }
       drawTableHeader();
     }
 
@@ -410,7 +492,13 @@ export async function buildFacturaElectronicaPdf(input: FeFacturaPdfInput): Prom
   const totalsH = 18 + totalsRows * 16 + 10;
   if (y - totalsH < 130) {
     page = pdf.addPage([PAGE_W, PAGE_H]);
+    paintWatermark(page);
+    page.drawRectangle({ x: 0, y: PAGE_H - 6, width: PAGE_W, height: 6, color: ACCENT });
     y = PAGE_H - MARGIN;
+    if (rechazada) {
+      const bandH = drawRejectionBand(page, font, fontBold, PAGE_H - 8, [], true);
+      y = PAGE_H - 8 - bandH - 12;
+    }
   }
 
   drawRoundedPanel(page, totalsX, y - totalsH, totalsW, totalsH, PANEL);
@@ -504,21 +592,39 @@ export async function buildFacturaElectronicaPdf(input: FeFacturaPdfInput): Prom
     color: MUTED,
   });
 
-  page.drawText(sanitize("Documento tributario electrónico"), {
-    x: MARGIN,
-    y: 78,
-    size: 9,
-    font: fontBold,
-    color: INK,
-  });
-  const legal = wrap(
-    sanitize(
-      "Comprobante generado electrónicamente conforme a la normativa de la Dirección General de Tributación. " +
-        "Valide la clave numérica con el código QR o en el portal de consulta de Hacienda."
-    ),
-    72
-  );
-  drawLinesSimple(page, font, legal, MARGIN, 62, 7.5, MUTED, 10);
+  if (rechazada) {
+    page.drawText(RECHAZO_LABEL, {
+      x: MARGIN,
+      y: 82,
+      size: 11,
+      font: fontBold,
+      color: ACCENT,
+    });
+    const legal = wrap(
+      sanitize(
+        "Este comprobante fue rechazado por el Ministerio de Hacienda y no tiene validez tributaria. " +
+          "Conserve este PDF solo como constancia del rechazo."
+      ),
+      68
+    );
+    drawLinesSimple(page, font, legal, MARGIN, 66, 7.5, MUTED, 10);
+  } else {
+    page.drawText(sanitize("Documento tributario electrónico"), {
+      x: MARGIN,
+      y: 78,
+      size: 9,
+      font: fontBold,
+      color: INK,
+    });
+    const legal = wrap(
+      sanitize(
+        "Comprobante generado electrónicamente conforme a la normativa de la Dirección General de Tributación. " +
+          "Valide la clave numérica con el código QR o en el portal de consulta de Hacienda."
+      ),
+      72
+    );
+    drawLinesSimple(page, font, legal, MARGIN, 62, 7.5, MUTED, 10);
+  }
 
   return pdf.save();
 }
